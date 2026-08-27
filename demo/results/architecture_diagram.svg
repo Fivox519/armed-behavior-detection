@@ -1,0 +1,120 @@
+<svg viewBox="0 0 900 1180" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6472"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563a8"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b8720b"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a7a4c"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1180" fill="#ffffff"/>
+
+  <!-- ============ 输入 ============ -->
+  <rect x="350" y="24" width="200" height="52" rx="8" fill="#f4f5f7" stroke="#c7cdd6" stroke-width="1.5"/>
+  <text x="450" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2937">输入视频帧</text>
+  <text x="450" y="63" text-anchor="middle" font-size="11" fill="#6b7280">Video Frame Stream</text>
+
+  <line x1="450" y1="76" x2="450" y2="106" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ============ 阶段1 ============ -->
+  <rect x="280" y="108" width="340" height="76" rx="10" fill="#eaf2fb" stroke="#2563a8" stroke-width="2"/>
+  <text x="450" y="134" text-anchor="middle" font-size="15" font-weight="700" fill="#1c3f66">阶段1  ·  YOLOv8n-Pose</text>
+  <text x="450" y="154" text-anchor="middle" font-size="12" fill="#3b5875">人体检测 + 17个COCO关键点提取</text>
+  <text x="450" y="172" text-anchor="middle" font-size="11" fill="#5b7593">关注 KP-9（左手腕）/ KP-10（右手腕）</text>
+
+  <!-- 分支到左右手腕 -->
+  <line x1="380" y1="184" x2="330" y2="222" stroke="#2563a8" stroke-width="1.5"/>
+  <line x1="520" y1="184" x2="570" y2="222" stroke="#2563a8" stroke-width="1.5"/>
+
+  <rect x="240" y="224" width="180" height="44" rx="8" fill="#eaf2fb" stroke="#2563a8" stroke-width="1.5"/>
+  <text x="330" y="242" text-anchor="middle" font-size="12" font-weight="600" fill="#1c3f66">左手腕关键点</text>
+  <text x="330" y="258" text-anchor="middle" font-size="10.5" fill="#3b5875">KP-9</text>
+
+  <rect x="480" y="224" width="180" height="44" rx="8" fill="#eaf2fb" stroke="#2563a8" stroke-width="1.5"/>
+  <text x="570" y="242" text-anchor="middle" font-size="12" font-weight="600" fill="#1c3f66">右手腕关键点</text>
+  <text x="570" y="258" text-anchor="middle" font-size="10.5" fill="#3b5875">KP-10</text>
+
+  <line x1="330" y1="268" x2="400" y2="300" stroke="#2563a8" stroke-width="1.5"/>
+  <line x1="570" y1="268" x2="500" y2="300" stroke="#2563a8" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+
+  <!-- ============ 动态裁剪 ============ -->
+  <rect x="290" y="302" width="320" height="66" rx="10" fill="#f4f5f7" stroke="#5b6472" stroke-width="1.5"/>
+  <text x="450" y="326" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2937">动态裁剪窗口</text>
+  <text x="450" y="346" text-anchor="middle" font-size="12" font-family="'Cascadia Code', monospace" fill="#374151">crop_size = max(226, person_w × 0.4)</text>
+  <text x="450" y="361" text-anchor="middle" font-size="10.5" fill="#6b7280">人体越靠近镜头，裁剪框自适应放大</text>
+
+  <line x1="450" y1="368" x2="450" y2="398" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ============ 阶段2 ============ -->
+  <rect x="280" y="400" width="340" height="90" rx="10" fill="#fdf1e0" stroke="#b8720b" stroke-width="2"/>
+  <text x="450" y="428" text-anchor="middle" font-size="15" font-weight="700" fill="#7a4b06">阶段2  ·  YOLOv8n-cls</text>
+  <text x="450" y="449" text-anchor="middle" font-size="12" fill="#8a5c14">9类分类：axe / bottle / hammer / knife / none /</text>
+  <text x="450" y="465" text-anchor="middle" font-size="12" fill="#8a5c14">steel_pipe / stick / toy_stick / background</text>
+  <text x="450" y="483" text-anchor="middle" font-size="11" font-weight="600" fill="#a66a0c">独立 Sigmoid 阈值判定（≥0.75）避免 argmax 误判空手</text>
+
+  <line x1="450" y1="490" x2="450" y2="520" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ============ 工程机制 组框 ============ -->
+  <rect x="120" y="522" width="660" height="200" rx="12" fill="#eef8f1" stroke="#1a7a4c" stroke-width="2"/>
+  <text x="450" y="548" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f5c37">工程机制 · 解决"判断出来"到"稳定可用"之间的落差</text>
+
+  <!-- 三个子机制 -->
+  <rect x="140" y="564" width="190" height="138" rx="8" fill="#ffffff" stroke="#1a7a4c" stroke-width="1.5"/>
+  <text x="235" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37">时序平滑</text>
+  <text x="235" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37" dy="16">+ 状态机</text>
+  <text x="235" y="628" text-anchor="middle" font-size="10.5" fill="#2c6b4b">15帧滑动窗口</text>
+  <text x="235" y="646" text-anchor="middle" font-size="10.5" fill="#2c6b4b">持械占比≥60%触发</text>
+  <text x="235" y="670" text-anchor="middle" font-size="9.5" fill="#5a8a72">解决单帧误判</text>
+  <text x="235" y="684" text-anchor="middle" font-size="9.5" fill="#5a8a72">导致告警闪烁</text>
+
+  <rect x="355" y="564" width="190" height="138" rx="8" fill="#ffffff" stroke="#1a7a4c" stroke-width="1.5"/>
+  <text x="450" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37">卡尔曼滤波</text>
+  <text x="450" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37" dy="16">追踪</text>
+  <text x="450" y="628" text-anchor="middle" font-size="10.5" fill="#2c6b4b">预测人体运动轨迹</text>
+  <text x="450" y="646" text-anchor="middle" font-size="10.5" fill="#2c6b4b">跨帧ID连续判定</text>
+  <text x="450" y="670" text-anchor="middle" font-size="9.5" fill="#5a8a72">解决遮挡/交叉</text>
+  <text x="450" y="684" text-anchor="middle" font-size="9.5" fill="#5a8a72">导致追踪丢失</text>
+
+  <rect x="570" y="564" width="190" height="138" rx="8" fill="#ffffff" stroke="#1a7a4c" stroke-width="1.5"/>
+  <text x="665" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37">ROI</text>
+  <text x="665" y="588" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f5c37" dy="16">区域管理</text>
+  <text x="665" y="628" text-anchor="middle" font-size="10.5" fill="#2c6b4b">自定义多边形危险区</text>
+  <text x="665" y="646" text-anchor="middle" font-size="10.5" fill="#2c6b4b">脚底中心点判定</text>
+  <text x="665" y="670" text-anchor="middle" font-size="9.5" fill="#5a8a72">比人体框更抗</text>
+  <text x="665" y="684" text-anchor="middle" font-size="9.5" fill="#5a8a72">姿态变化干扰</text>
+
+  <line x1="450" y1="722" x2="450" y2="754" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ============ 输出 ============ -->
+  <rect x="330" y="756" width="120" height="54" rx="8" fill="#fbeaea" stroke="#c53030" stroke-width="2"/>
+  <text x="390" y="789" text-anchor="middle" font-size="14" font-weight="700" fill="#9b2c2c">告警</text>
+
+  <rect x="450" y="756" width="120" height="54" rx="8" fill="#eaf5ec" stroke="#2f855a" stroke-width="2"/>
+  <text x="510" y="789" text-anchor="middle" font-size="14" font-weight="700" fill="#22543d">正常</text>
+
+  <!-- 图例 -->
+  <rect x="120" y="850" width="660" height="150" rx="10" fill="#fafafa" stroke="#e2e5ea" stroke-width="1"/>
+  <text x="450" y="878" text-anchor="middle" font-size="12.5" font-weight="700" fill="#374151">设计要点</text>
+
+  <circle cx="150" cy="905" r="5" fill="#2563a8"/>
+  <text x="165" y="909" font-size="11" fill="#374151">两阶段级联而非端到端：定位任务和分类任务数据需求不同，拆开各自用最合适的数据训练</text>
+
+  <circle cx="150" cy="930" r="5" fill="#b8720b"/>
+  <text x="165" y="934" font-size="11" fill="#374151">Sigmoid独立阈值而非argmax：避免"空手"因某类别相对概率高而被误判为持械</text>
+
+  <circle cx="150" cy="955" r="5" fill="#1a7a4c"/>
+  <text x="165" y="959" font-size="11" fill="#374151">三项工程机制不改变模型本身，解决的是"模型判断对了"到"系统稳定可用"之间的落差</text>
+
+  <circle cx="150" cy="980" r="5" fill="#9b2c2c"/>
+  <text x="165" y="984" font-size="11" fill="#374151">当前分类模型 Top-1=0.882（9类，train_v5_freeze版本），如实标注仍在收敛中</text>
+
+  <!-- 底部说明 -->
+  <text x="450" y="1030" text-anchor="middle" font-size="10.5" fill="#9ca3af">armed-behavior-detection · 两阶段级联检测架构</text>
+</svg>
