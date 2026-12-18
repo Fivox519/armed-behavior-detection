@@ -1,4 +1,7 @@
 # 人员持械-危险物品异常行为检测系统
+
+> 这是 2026 年 8 月的阶段性技术报告，保留作历史记录。最新的定位、评估口径和已知问题以根目录 README 和 docs/DATASET.md 为准。
+
 ## 项目技术报告
 
 ---
@@ -27,10 +30,10 @@
 | **钢管 (Steel Pipe)** | 约 300 张 | 34 张原图 + 8.8 倍数据增强 |
 | **瓶子 (Bottle)** | 约 879 张 | bubble_wand 视频截取（66%）+ Roboflow |
 | **玩具棍 (Toy Stick)** | 约 879 张 | bubble_wand 视频截取（66%）+ Roboflow |
-| **背景 (Background)** | 扩充类别 | v10 数据集新增（空裁剪区域） |
+| **背景 (Background)** | — | 数据集 v10 里有这个文件夹，但发布的 cls_best.pt 只有 8 类，不含 background |
 | **安全/负样本 (None)** | 约 768 张 | COCO val2017 裁剪 + 超市监控视频截取 |
 | **训练集总计** | **约 3,528 张** | 226 x 226 像素手部局部图 |
-| **模型指标** | Top-1 Accuracy = 0.882 (best epoch 7) | 9 类分类 |
+| **模型指标** | Top-1 Accuracy = 0.882 (best epoch 7，同源验证集) | 8 类分类 |
 
 **数据来源构成**：COCO val2017 约 4.5%，Roboflow/早期采集约 7%，自制演示视频截取约 86%。
 
@@ -48,7 +51,7 @@
 **问题**：传统 argmax 会强行在多类物品中选择一个，导致空手/日常物品被误判
 
 **实现路径**：
-- 摒弃 argmax，采用 **独立 Sigmoid 阈值判定**
+- 摒弃 argmax，采用 **softmax 概率阈值 + 与安全类的差值判定**（旧文档误写为"独立 Sigmoid"）
 - 置信度阈值：>= 0.75 才判定为危险品
 - 低于阈值一律归为 `none`（安全）
 
@@ -148,7 +151,7 @@
 |------|------|
 | Top-1 Accuracy | 0.882 (best epoch 7) |
 | Top-5 Accuracy | 1.000 |
-| 分类类别 | 9 类 (axe, bottle, hammer, knife, none, steel_pipe, stick, toy_stick, background) |
+| 分类类别 | 8 类 (axe, bottle, hammer, knife, none, steel_pipe, stick, toy_stick) |
 
 ### 鲁棒性测试
 

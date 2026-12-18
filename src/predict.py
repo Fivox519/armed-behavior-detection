@@ -1,5 +1,5 @@
 """
-持械人员检测器 V2 - 集成时序平滑与状态机
+弧矢 · 持械人员检测器 V2 - 姿态引导裁剪 + 手部分类 + 时序确认
 """
 import cv2
 import numpy as np
@@ -17,16 +17,15 @@ class ArmedPersonDetectorV2:
     - 动态裁剪：根据人体大小动态调整裁剪窗口
     """
 
-    WEAPON_CLASSES = ['knife', 'axe', 'hammer', 'stick']
-    WEAPON_COLORS = {
-        'knife': (0, 165, 255),
-        'axe': (0, 69, 255),
-        'hammer': (128, 128, 128),
-        'stick': (139, 69, 19)
-    }
+    # 危险品 / 安全物品按"类别名"区分，不按下标硬编码。
+    # 训练脚本按文件夹名字母序给类别编号（axe=0, bottle=1, ...），
+    # 旧版用 probs[:4] 当作 [knife, axe, hammer, stick]，会把 bottle 当危险品、把 axe 标成 knife。
+    DANGER_CLASSES = ('axe', 'hammer', 'knife', 'steel_pipe', 'stick')
+    SAFE_CLASSES = ('none', 'bottle', 'toy_stick')
 
     def __init__(self, pose_model_path, weapon_model_path,
                  weapon_conf_threshold=0.75,
+                 safe_margin=0.10,
                  temporal_window=15,
                  alert_threshold=0.6,
                  base_crop_size=226,
@@ -35,6 +34,13 @@ class ArmedPersonDetectorV2:
         self.pose_model = YOLO(pose_model_path)
         self.weapon_model = YOLO(weapon_model_path)
         self.weapon_conf_threshold = weapon_conf_threshold
+        self.safe_margin = safe_margin
+        self.class_names = {int(k): v for k, v in self.weapon_model.names.items()}
+        name_to_idx = {v: k for k, v in self.class_names.items()}
+        self.danger_idx = [name_to_idx[c] for c in self.DANGER_CLASSES if c in name_to_idx]
+        self.safe_idx = [name_to_idx[c] for c in self.SAFE_CLASSES if c in name_to_idx]
+        if not self.danger_idx:
+            raise ValueError(f"分类模型里没有危险品类别: {self.class_names}")
         self.base_crop_size = base_crop_size
         self.crop_scale = crop_scale
         self.dynamic_crop = dynamic_crop
@@ -56,23 +62,32 @@ class ArmedPersonDetectorV2:
         }
 
     def _classify_weapon(self, crop_image):
-        """使用Sigmoid阈值判断武器类别"""
-        results = self.weapon_model(crop_image, verbose=False)
+        """危险品判定：softmax 概率 + 阈值 + 与安全类的差值。
 
-        if not results or not results[0].probs:
+        只有当 最高危险品概率 >= weapon_conf_threshold，
+        且比最高安全类（none/bottle/toy_stick）概率高出 safe_margin 时才判为持械，
+        避免 argmax 在"空手/日常物品"上强行选一个危险类。
+        """
+        results = self.weapon_model(crop_image, verbose=False)
+        if not results or results[0].probs is None:
             return {'class': 'none', 'confidence': 0.0, 'is_weapon': False}
 
-        probs = results[0].probs.data[0].cpu().numpy()
-        weapon_probs = probs[:4]
-        max_weapon_prob = float(np.max(weapon_probs))
+        probs = results[0].probs.data.cpu().numpy().reshape(-1)
+        best_danger = max(self.danger_idx, key=lambda i: probs[i])
+        p_danger = float(probs[best_danger])
+        if self.safe_idx:
+            best_safe = max(self.safe_idx, key=lambda i: probs[i])
+            p_safe = float(probs[best_safe])
+        else:
+            best_safe, p_safe = None, 0.0
 
-        if max_weapon_prob < self.weapon_conf_threshold:
-            return {'class': 'none', 'confidence': float(probs[4]), 'is_weapon': False}
+        if p_danger < self.weapon_conf_threshold or p_danger - p_safe < self.safe_margin:
+            safe_name = self.class_names[best_safe] if best_safe is not None else 'none'
+            return {'class': safe_name, 'confidence': p_safe, 'is_weapon': False}
 
-        weapon_cls_id = int(np.argmax(weapon_probs))
         return {
-            'class': self.WEAPON_CLASSES[weapon_cls_id],
-            'confidence': max_weapon_prob,
+            'class': self.class_names[best_danger],
+            'confidence': p_danger,
             'is_weapon': True
         }
 
@@ -235,7 +250,7 @@ class ArmedPersonDetectorV2:
                 if p['track_id'] == alert_id:
                     x1, y1, x2, y2 = p['box']
                     cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 0, 255), 3)
-                    cv2.putText(annotated, "⚠️ ALERT", (x1, y2 + 30),
+                    cv2.putText(annotated, "ALERT", (x1, y2 + 30),
                                cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
 
         return {

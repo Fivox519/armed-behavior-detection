@@ -6,3 +6,8 @@ venv/
 .DS_Store
 datasets/raw/
 *.zip
+runs/
+data/
+datasets/
+result_v2.jpg
+*.cache
